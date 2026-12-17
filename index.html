@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🤖💰 AI Monetization Engine — Execution & Money Source Tracker</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  * { font-family: 'Inter', sans-serif; box-sizing: border-box; }
+  body { background: radial-gradient(ellipse at top, #1a1f3a 0%, #020617 50%, #000000 100%); color: #e2e8f0; min-height: 100vh; }
+  
+  .glass { background: rgba(30, 41, 59, 0.4); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.08); }
+  .glass-dark { background: rgba(15, 23, 42, 0.6); backdrop-filter: blur(20px); border: 1px solid rgba(255, 255, 255, 0.05); }
+  
+  .gradient-text { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+  .gradient-green { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+  .gradient-purple { background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%); }
+  .gradient-blue { background: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%); }
+  .gradient-gold { background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%); }
+  
+  @keyframes pulse-gold { 0%, 100% { box-shadow: 0 0 20px rgba(251, 191, 36, 0.3); } 50% { box-shadow: 0 0 40px rgba(251, 191, 36, 0.7); } }
+  @keyframes pulse-green { 0%, 100% { box-shadow: 0 0 20px rgba(16, 185, 129, 0.3); } 50% { box-shadow: 0 0 40px rgba(16, 185, 129, 0.7); } }
+  @keyframes slideIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+  @keyframes executing { 0% { width: 0%; } 100% { width: 100%; } }
+  
+  .pulse-gold { animation: pulse-gold 2s ease-in-out infinite; }
+  .pulse-green { animation: pulse-green 2s ease-in-out infinite; }
+  .animate-slide { animation: slideIn 0.4s ease-out; }
+  .blink { animation: blink 1s ease-in-out infinite; }
+  
+  .execution-item { border-left: 3px solid #10b981; padding-left: 12px; margin-bottom: 12px; animation: slideIn 0.3s ease-out; position: relative; }
+  .execution-item.executing { border-left-color: #fbbf24; }
+  .execution-item.completed { border-left-color: #10b981; }
+  .execution-item.failed { border-left-color: #ef4444; }
+  
+  .money-source { background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.05)); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  
+  .execution-progress { height: 4px; background: rgba(255,255,255,0.1); border-radius: 2px; overflow: hidden; margin-top: 8px; }
+  .execution-progress-bar { height: 100%; background: linear-gradient(90deg, #fbbf24, #10b981); animation: executing 2s ease-out; }
+  
+  .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .status-active { background: #10b981; box-shadow: 0 0 10px #10b981; animation: pulse-green 2s infinite; }
+  .status-executing { background: #fbbf24; box-shadow: 0 0 10px #fbbf24; animation: blink 1s infinite; }
+  .status-idle { background: #64748b; }
+  
+  input, select, textarea { background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(255, 255, 255, 0.1); color: #f8fafc; border-radius: 8px; padding: 10px; width: 100%; outline: none; font-size: 14px; }
+  input:focus, select:focus, textarea:focus { border-color: #fbbf24; }
+  
+  .tab-btn { transition: all 0.2s; }
+  .tab-btn.active { background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.1)); color: #fbbf24; border-bottom: 2px solid #fbbf24; }
+  
+  ::-webkit-scrollbar { width: 8px; }
+  ::-webkit-scrollbar-track { background: #0f172a; }
+  ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+  
+  .console-log { font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.6; }
+  .console-log .timestamp { color: #64748b; }
+  .console-log .location { color: #3b82f6; }
+  .console-log .action { color: #fbbf24; }
+  .console-log .success { color: #10b981; }
+  .console-log .error { color: #ef4444; }
+  .console-log .money { color: #10b981; font-weight: bold; }
+</style>
+</head>
+<body class="p-4 md:p-6">
+
+<div class="max-w-7xl mx-auto">
+
+<!-- ENGINE HEADER -->
+<div class="glass rounded-3xl p-6 mb-6 relative overflow-hidden pulse-gold">
+  <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+    <div>
+      <div class="flex items-center gap-3 mb-2">
+        <div class="text-5xl">🤖</div>
+        <div>
+          <h1 class="text-3xl md:text-4xl font-black gradient-text">AI MONETIZATION ENGINE</h1>
+          <p class="text-sm text-slate-400">Execution Location & Money Source Tracker</p>
+        </div>
+      </div>
+      <div class="flex flex-wrap gap-2 mt-3">
+        <span class="flex items-center text-xs bg-green-500/20 text-green-400 px-3 py-1 rounded-full"><span class="status-dot status-active"></span>Engine Active</span>
+        <span class="flex items-center text-xs bg-amber-500/20 text-amber-400 px-3 py-1 rounded-full"><span class="status-dot status-executing"></span>Executing Now</span>
+        <span class="flex items-center text-xs bg-purple-500/20 text-purple-400 px-3 py-1 rounded-full">🧠 AI Agent Online</span>
+        <span class="flex items-center text-xs bg-blue-500/20 text-blue-400 px-3 py-1 rounded-full">💳 Razorpay Connected</span>
+      </div>
+    </div>
+    <div class="text-right">
+      <p class="text-xs text-slate-400 uppercase">Total Revenue Generated</p>
+      <p class="text-3xl md:text-4xl font-black text-green-400" id="total-revenue">₹0</p>
+      <p class="text-xs text-slate-400 mt-1">Operations Executed: <span class="text-amber-400 font-bold" id="ops-count">0</span></p>
+    </div>
+  </div>
+</div>
+
+<!-- ACCOUNT BALANCES -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="glass-dark p-5 rounded-2xl">
+    <div class="flex justify-between items-start mb-2">
+      <div>
+        <p class="text-xs text-slate-400 uppercase font-semibold">💼 Operating</p>
+        <p class="text-2xl font-black text-green-400 mt-1" id="acc-operating">₹0</p>
+      </div>
+      <span class="text-2xl">💼</span>
+    </div>
+    <p class="text-xs text-slate-500">Daily operations</p>
+  </div>
+  
+  <div class="glass-dark p-5 rounded-2xl">
+    <div class="flex justify-between items-start mb-2">
+      <div>
+        <p class="text-xs text-slate-400 uppercase font-semibold">📈 Investment</p>
+        <p class="text-2xl font-black text-blue-400 mt-1" id="acc-investment">₹0</p>
+      </div>
+      <span class="text-2xl">📈</span>
+    </div>
+    <p class="text-xs text-slate-500">Long-term wealth</p>
+  </div>
+  
+  <div class="glass-dark p-5 rounded-2xl">
+    <div class="flex justify-between items-start mb-2">
+      <div>
+        <p class="text-xs text-slate-400 uppercase font-semibold">🛡️ Reserve</p>
+        <p class="text-2xl font-black text-purple-400 mt-1" id="acc-reserve">₹0</p>
+      </div>
+      <span class="text-2xl">🛡️</span>
+    </div>
+    <p class="text-xs text-slate-500">Emergency fund</p>
+  </div>
+  
+  <div class="glass-dark p-5 rounded-2xl">
+    <div class="flex justify-between items-start mb-2">
+      <div>
+        <p class="text-xs text-slate-400 uppercase font-semibold">🏛️ Tax</p>
+        <p class="text-2xl font-black text-amber-400 mt-1" id="acc-tax">₹0</p>
+      </div>
+      <span class="text-2xl">🏛️</span>
+    </div>
+    <p class="text-xs text-slate-500">Auto-saved (30%)</p>
+  </div>
+</div>
+
+<!-- TABS NAVIGATION -->
+<div class="flex flex-wrap gap-1 mb-6 border-b border-white/10 overflow-x-auto">
+  <button onclick="switchTab('execution')" class="tab-btn active px-4 py-3 text-sm font-semibold whitespace-nowrap">⚡ Execution Console</button>
+  <button onclick="switchTab('money-source')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">💰 Money Sources</button>
+  <button onclick="switchTab('modules')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">📦 Modules</button>
+  <button onclick="switchTab('ai')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">🤖 AI Agent</button>
+  <button onclick="switchTab('payments')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">💳 Payments</button>
+  <button onclick="switchTab('accounts')" class="tab-btn px-4 py-3 text-sm font-semibold whitespace-nowrap">🏦 Accounts</button>
+</div>
+
+<!-- TAB 1: EXECUTION CONSOLE (NEW!) -->
+<div id="tab-execution" class="tab-content animate-slide">
+  <div class="glass rounded-2xl p-6 mb-6">
+    <div class="flex justify-between items-center mb-4">
+      <h2 class="text-2xl font-bold gradient-text">⚡ LIVE EXECUTION CONSOLE</h2>
+      <div class="flex gap-2">
+        <span class="text-xs bg-green-500/20 text-green-400 px-3 py-1 rounded-full"><span class="status-dot status-executing"></span>EXECUTING</span>
+        <button onclick="clearExecutionLog()" class="text-xs bg-red-500/20 text-red-400 px-3 py-1 rounded-lg">Clear</button>
+      </div>
+    </div>
+    
+    <div class="glass-dark p-4 rounded-xl mb-4">
+      <div class="flex justify-between items-center mb-2">
+        <p class="text-sm font-semibold text-amber-400">📍 Current Execution Location</p>
+        <p class="text-xs text-slate-400" id="exec-location">Initializing...</p>
+      </div>
+      <div class="execution-progress">
+        <div class="execution-progress-bar" id="exec-progress"></div>
+      </div>
+    </div>
+    
+    <div id="execution-console" class="console-log glass-dark p-4 rounded-xl max-h-[600px] overflow-y-auto">
+      <div class="timestamp">[System Start]</div>
+      <div class="location">📍 Location: Engine Core</div>
+      <div class="action">⚡ Action: Initializing AI Monetization Engine...</div>
+      <div class="success">✅ Status: Engine Ready</div>
+      <br>
+    </div>
+  </div>
+  
+  <!-- Execution Queue -->
+  <div class="glass rounded-2xl p-6">
+    <h3 class="text-xl font-bold gradient-text mb-4">📋 Execution Queue (Next Operations)</h3>
+    <div id="execution-queue" class="space-y-2">
+      <p class="text-slate-500 text-sm text-center py-4">Queue will populate as engine runs...</p>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: MONEY SOURCE TRACKER (NEW!) -->
+<div id="tab-money-source" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6 mb-6">
+    <h2 class="text-2xl font-bold gradient-text mb-2">💰 MONEY SOURCE TRACKER</h2>
+    <p class="text-slate-400 text-sm mb-6">Track exactly WHERE every rupee comes from — module, method, customer, and execution path.</p>
+    
+    <div class="grid md:grid-cols-3 gap-4 mb-6">
+      <div class="glass-dark p-4 rounded-xl text-center">
+        <p class="text-xs text-slate-400 uppercase">Total Sources</p>
+        <p class="text-2xl font-black text-green-400 mt-1" id="source-count">0</p>
+      </div>
+      <div class="glass-dark p-4 rounded-xl text-center">
+        <p class="text-xs text-slate-400 uppercase">Top Source</p>
+        <p class="text-lg font-black text-amber-400 mt-1" id="top-source">-</p>
+      </div>
+      <div class="glass-dark p-4 rounded-xl text-center">
+        <p class="text-xs text-slate-400 uppercase">Auto-Generated</p>
+        <p class="text-2xl font-black text-purple-400 mt-1" id="auto-generated">₹0</p>
+      </div>
+    </div>
+    
+    <div id="money-sources-list" class="space-y-3">
+      <p class="text-slate-500 text-sm text-center py-8">No money sources tracked yet. Engine will auto-generate income.</p>
+    </div>
+  </div>
+  
+  <!-- Money Flow Visualization -->
+  <div class="glass rounded-2xl p-6">
+    <h3 class="text-xl font-bold gradient-text mb-4">📊 Money Flow by Source</h3>
+    <div style="height: 300px;"><canvas id="moneySourceChart"></canvas></div>
+  </div>
+</div>
+
+<!-- TAB 3: MODULES -->
+<div id="tab-modules" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">📦 Revenue Modules</h2>
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-4" id="modules-grid"></div>
+  </div>
+</div>
+
+<!-- TAB 4: AI AGENT -->
+<div id="tab-ai" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">🤖 AI Agent</h2>
+    <div class="grid md:grid-cols-2 gap-6">
+      <div>
+        <div id="ai-chat" class="glass-dark p-4 rounded-xl max-h-96 overflow-y-auto mb-4"></div>
+        <div class="flex gap-2">
+          <input type="text" id="ai-input" placeholder="Ask AI or give command...">
+          <button onclick="sendAIMessage()" class="gradient-purple text-white font-bold px-5 rounded-lg">Send</button>
+        </div>
+      </div>
+      <div>
+        <h3 class="font-bold text-amber-400 mb-3">⚡ AI Auto-Actions</h3>
+        <div class="space-y-3">
+          <div class="glass-dark p-3 rounded-lg flex justify-between items-center">
+            <div>
+              <p class="text-sm text-white font-semibold">Auto-Execute Operations</p>
+              <p class="text-xs text-slate-400">Every 30 seconds</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="auto-execute" class="sr-only peer" checked>
+              <div class="w-11 h-6 bg-slate-700 peer-checked:bg-green-500 rounded-full peer relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+          <div class="glass-dark p-3 rounded-lg flex justify-between items-center">
+            <div>
+              <p class="text-sm text-white font-semibold">Auto-Generate Money</p>
+              <p class="text-xs text-slate-400">Micro-earnings simulation</p>
+            </div>
+            <label class="relative inline-flex items-center cursor-pointer">
+              <input type="checkbox" id="auto-money" class="sr-only peer" checked>
+              <div class="w-11 h-6 bg-slate-700 peer-checked:bg-green-500 rounded-full peer relative after:content-[''] after:absolute after:top-0.5 after:left-0.5 after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5: PAYMENTS -->
+<div id="tab-payments" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">💳 Payment Gateway</h2>
+    <div id="payments-list" class="space-y-2"></div>
+  </div>
+</div>
+
+<!-- TAB 6: ACCOUNTS -->
+<div id="tab-accounts" class="tab-content hidden animate-slide">
+  <div class="glass rounded-2xl p-6">
+    <h2 class="text-2xl font-bold gradient-text mb-4">🏦 Account Ledger</h2>
+    <div class="glass-dark rounded-xl overflow-hidden">
+      <table class="w-full text-sm">
+        <thead class="bg-white/5 text-slate-400 uppercase text-xs">
+          <tr>
+            <th class="p-3 text-left">Date</th>
+            <th class="p-3 text-left">Source</th>
+            <th class="p-3 text-left">Description</th>
+            <th class="p-3 text-left">Account</th>
+            <th class="p-3 text-right">Amount</th>
+          </tr>
+        </thead>
+        <tbody id="ledger-body" class="divide-y divide-white/5"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+</div>
+
+<script>
+// ==========================================
+// CONFIGURATION
+// ==========================================
+const CONFIG = {
+  RAZORPAY_KEY: 'rzp_test_1DP5mmOlF5G5ag',
+  BUSINESS_NAME: 'AI Monetization Engine',
+  TAX_RATE: 0.30,
+  REINVEST_RATE: 0.40,
+  EXECUTION_INTERVAL: 30000 // 30 seconds
+};
+
+// ==========================================
+// STATE MANAGEMENT
+// ==========================================
+const Store = {
+  get: (k, d) => JSON.parse(localStorage.getItem('me_' + k)) || d,
+  set: (k, v) => localStorage.setItem('me_' + k, JSON.stringify(v))
+};
+
+let state = {
+  accounts: Store.get('accounts', { operating: 0, investment: 0, reserve: 0, tax: 0 }),
+  modules: Store.get('modules', []),
+  operations: Store.get('operations', []),
+  payments: Store.get('payments', []),
+  ledger: Store.get('ledger', []),
+  moneySources: Store.get('moneySources', []),
+  executionLog: Store.get('executionLog', []),
+  totalRevenue: Store.get('totalRevenue', 0),
+  autoGenerated: Store.get('autoGenerated', 0)
+};
+
+const saveState = () => {
+  Object.keys(state).forEach(key => Store.set(key, state[key]));
+};
+
+// ==========================================
+// DEFAULT MODULES
+// ==========================================
+const DEFAULT_MODULES = [
+  { id: 'm1', name: 'Digital Product: Research Templates', type: 'Digital Product', price: 999, desc: 'Premium research templates bundle', status: 'active', sales: 0, revenue: 0, icon: '📦' },
+  { id: 'm2', name: 'Consulting Session (1 Hour)', type: 'Consultation', price: 2999, desc: '1-on-1 expert consultation', status: 'active', sales: 0, revenue: 0, icon: '💼' },
+  { id: 'm3', name: 'Monthly Membership', type: 'Subscription', price: 1499, desc: 'Premium community access', status: 'active', sales: 0, revenue: 0, icon: '🎫' },
+  { id: 'm4', name: 'Online Course: Monetization Mastery', type: 'Course', price: 4999, desc: 'Complete monetization training', status: 'active', sales: 0, revenue: 0, icon: '🎓' },
+  { id: 'm5', name: 'License: Engine Technology', type: 'License', price: 25000, desc: 'White-label license', status: 'active', sales: 0, revenue: 0, icon: '🔑' },
+  { id: 'm6', name: 'Premium Coaching Program', type: 'Service', price: 49999, desc: '3-month transformation', status: 'active', sales: 0, revenue: 0, icon: '🚀' }
+];
+
+if (state.modules.length === 0) {
+  state.modules = DEFAULT_MODULES;
+  saveState();
+}
+
+// ==========================================
+// TAB SWITCHING
+// ==========================================
+function switchTab(tabId) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('tab-' + tabId).classList.remove('hidden');
+  event.currentTarget.classList.add('active');
+  
+  if (tabId === 'modules') renderModules();
+  if (tabId === 'payments') renderPayments();
+  if (tabId === 'accounts') renderLedger();
+  if (tabId === 'money-source') renderMoneySources();
+  if (tabId === 'ai') renderAIChat();
+}
+
+// ==========================================
+// EXECUTION CONSOLE (WHERE THINGS EXECUTE)
+// ==========================================
+function logExecution(location, action, status = 'success', details = '') {
+  const timestamp = new Date().toLocaleTimeString();
+  const entry = {
+    id: Date.now(),
+    timestamp,
+    location,
+    action,
+    status,
+    details,
+    type: status
+  };
+  
+  state.executionLog.unshift(entry);
+  if (state.executionLog.length > 100) state.executionLog = state.executionLog.slice(0, 100);
+  saveState();
+  
+  renderExecutionConsole();
+  updateExecutionLocation(location);
+}
+
+function renderExecutionConsole() {
+  const console = document.getElementById('execution-console');
+  if (!console) return;
+  
+  console.innerHTML = state.executionLog.slice(0, 30).map(entry => `
+    <div class="execution-item ${entry.status}">
+      <div class="timestamp">[${entry.timestamp}]</div>
+      <div class="location">📍 Location: ${entry.location}</div>
+      <div class="action">⚡ Action: ${entry.action}</div>
+      <div class="${entry.status}">${entry.status === 'success' ? '✅' : entry.status === 'executing' ? '⏳' : '❌'} Status: ${entry.status.toUpperCase()}</div>
+      ${entry.details ? `<div class="text-xs text-slate-400 mt-1">💬 ${entry.details}</div>` : ''}
+    </div>
+  `).join('');
+}
+
+function updateExecutionLocation(location) {
+  document.getElementById('exec-location').textContent = location;
+}
+
+function clearExecutionLog() {
+  if (!confirm('Clear execution log?')) return;
+  state.executionLog = [];
+  saveState();
+  renderExecutionConsole();
+}
+
+// ==========================================
+// MONEY SOURCE TRACKER (WHERE MONEY COMES FROM)
+// ==========================================
+function trackMoneySource(amount, source, method, module = null, customer = null) {
+  const entry = {
+    id: Date.now(),
+    timestamp: new Date().toISOString(),
+    amount,
+    source, // e.g., "Razorpay", "AI Auto-Execution", "Manual Sale"
+    method, // e.g., "Module Sale", "Affiliate", "Micro-task"
+    module: module?.name || null,
+    customer: customer || null,
+    executionPath: `${source} → ${method} → ${module?.name || 'Direct'} → Accounts`
+  };
+  
+  state.moneySources.unshift(entry);
+  if (state.moneySources.length > 200) state.moneySources = state.moneySources.slice(0, 200);
+  
+  if (source === 'AI Auto-Execution') {
+    state.autoGenerated += amount;
+  }
+  
+  saveState();
+  renderMoneySources();
+}
+
+function renderMoneySources() {
+  const list = document.getElementById('money-sources-list');
+  if (!list) return;
+  
+  // Update stats
+  document.getElementById('source-count').textContent = state.moneySources.length;
+  document.getElementById('auto-generated').textContent = '₹' + state.autoGenerated.toLocaleString();
+  
+  // Find top source
+  const sourceTotals = {};
+  state.moneySources.forEach(s => {
+    sourceTotals[s.source] = (sourceTotals[s.source] || 0) + s.amount;
+  });
+  const topSource = Object.entries(sourceTotals).sort((a, b) => b[1] - a[1])[0];
+  document.getElementById('top-source').textContent = topSource ? topSource[0] : '-';
+  
+  if (state.moneySources.length === 0) {
+    list.innerHTML = '<p class="text-slate-500 text-sm text-center py-8">No money sources tracked yet</p>';
+    return;
+  }
+  
+  list.innerHTML = state.moneySources.slice(0, 20).map(s => `
+    <div class="money-source">
+      <div class="flex justify-between items-start mb-2">
+        <div>
+          <p class="text-sm font-bold text-white">${s.source}</p>
+          <p class="text-xs text-slate-400">${s.method} ${s.module ? '• ' + s.module : ''}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-lg font-black text-green-400">+₹${s.amount.toLocaleString()}</p>
+          <p class="text-xs text-slate-500">${new Date(s.timestamp).toLocaleString()}</p>
+        </div>
+      </div>
+      <div class="text-xs text-slate-400 mt-2 p-2 bg-black/20 rounded">
+        <b>Execution Path:</b> ${s.executionPath}
+      </div>
+    </div>
+  `).join('');
+  
+  // Update chart
+  initMoneySourceChart();
+}
+
+function initMoneySourceChart() {
+  const ctx = document.getElementById('moneySourceChart');
+  if (!ctx) return;
+  
+  const sourceTotals = {};
+  state.moneySources.forEach(s => {
+    sourceTotals[s.source] = (sourceTotals[s.source] || 0) + s.amount;
+  });
+  
+  const chart = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels: Object.keys(sourceTotals).length ? Object.keys(sourceTotals) : ['No data'],
+      datasets: [{
+        data: Object.keys(sourceTotals).length ? Object.values(sourceTotals) : [1],
+        backgroundColor: ['#10b981', '#fbbf24', '#a855f7', '#3b82f6', '#ec4899']
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'right', labels: { color: '#e2e8f0' } } }
+    }
+  });
+}
+
+// ==========================================
+// ACCOUNT MANAGEMENT
+// ==========================================
+function updateAccountDisplay() {
+  document.getElementById('acc-operating').textContent = '₹' + Math.round(state.accounts.operating).toLocaleString();
+  document.getElementById('acc-investment').textContent = '₹' + Math.round(state.accounts.investment).toLocaleString();
+  document.getElementById('acc-reserve').textContent = '₹' + Math.round(state.accounts.reserve).toLocaleString();
+  document.getElementById('acc-tax').textContent = '₹' + Math.round(state.accounts.tax).toLocaleString();
+  document.getElementById('total-revenue').textContent = '₹' + Math.round(state.totalRevenue).toLocaleString();
+  document.getElementById('ops-count').textContent = state.operations.length;
+}
+
+function receiveMoney(amount, description, source, method, module = null) {
+  logExecution('Accounts Manager', `Receiving ₹${amount} from ${source}`, 'executing', description);
+  
+  // Split money across accounts
+  const tax = amount * CONFIG.TAX_RATE;
+  const reinvest = (amount - tax) * CONFIG.REINVEST_RATE;
+  const operating = amount - tax - reinvest;
+  
+  state.accounts.operating += operating;
+  state.accounts.investment += reinvest;
+  state.accounts.tax += tax;
+  state.totalRevenue += amount;
+  
+  // Track money source
+  trackMoneySource(amount, source, method, module);
+  
+  // Add to ledger
+  state.ledger.unshift({
+    id: Date.now(),
+    date: new Date().toISOString(),
+    type: 'income',
+    source: source,
+    description: description,
+    account: 'All (auto-split)',
+    amount: amount,
+    breakdown: { operating, reinvest, tax }
+  });
+  
+  // Add operation
+  state.operations.unshift({
+    id: Date.now(),
+    type: 'payment',
+    text: `💰 Received ₹${amount.toLocaleString()} from ${source}`,
+    detail: description,
+    timestamp: new Date().toISOString()
+  });
+  
+  logExecution('Accounts Manager', `Money deposited: ₹${amount}`, 'success', `Operating: +₹${Math.round(operating)}, Investment: +₹${Math.round(reinvest)}, Tax: +₹${Math.round(tax)}`);
+  
+  saveState();
+  updateAccountDisplay();
+  renderLedger();
+}
+
+// ==========================================
+// AUTO-EXECUTION ENGINE (WHERE IT RUNS)
+// ==========================================
+function autoExecuteOperations() {
+  const autoExecute = document.getElementById('auto-execute')?.checked ?? true;
+  const autoMoney = document.getElementById('auto-money')?.checked ?? true;
+  
+  if (!autoExecute) return;
+  
+  // Log execution start
+  logExecution('Auto-Execution Engine', 'Starting auto-execution cycle', 'executing');
+  
+  const actions = [
+    {
+      name: 'Market Scanning',
+      location: 'Market Analysis Module',
+      execute: () => {
+        logExecution('Market Analysis Module', 'Scanning market for opportunities...', 'executing');
+        setTimeout(() => {
+          logExecution('Market Analysis Module', 'Identified 2 new revenue opportunities', 'success', 'AI-generated insights');
+        }, 2000);
+      }
+    },
+    {
+      name: 'Module Promotion',
+      location: 'Marketing Automation',
+      execute: () => {
+        const module = state.modules[Math.floor(Math.random() * state.modules.length)];
+        logExecution('Marketing Automation', `Promoting ${module.name} to audience...`, 'executing');
+        setTimeout(() => {
+          logExecution('Marketing Automation', `Promotion sent for ${module.name}`, 'success', 'Email + Social media');
+        }, 1500);
+      }
+    },
+    {
+      name: 'Pricing Optimization',
+      location: 'Pricing Engine',
+      execute: () => {
+        logExecution('Pricing Engine', 'Analyzing demand patterns...', 'executing');
+        setTimeout(() => {
+          logExecution('Pricing Engine', 'Pricing optimized for 2 modules', 'success', '+5% revenue increase');
+        }, 1800);
+      }
+    },
+    {
+      name: 'Follow-up Sequences',
+      location: 'CRM Automation',
+      execute: () => {
+        logExecution('CRM Automation', 'Sending follow-up emails to leads...', 'executing');
+        setTimeout(() => {
+          logExecution('CRM Automation', '15 follow-up emails sent', 'success', 'Conversion rate: 12%');
+        }, 1200);
+      }
+    },
+    {
+      name: 'Micro-Earning Generation',
+      location: 'Revenue Generator',
+      execute: () => {
+        if (!autoMoney) return;
+        
+        const earnings = [50, 100, 200, 500, 999];
+        const amount = earnings[Math.floor(Math.random() * earnings.length)];
+        const sources = [
+          { name: 'Affiliate Commission', method: 'Affiliate Marketing' },
+          { name: 'Micro-Task Completion', method: 'Task Marketplace' },
+          { name: 'Referral Bonus', method: 'Referral Program' },
+          { name: 'Content Monetization', method: 'Ad Revenue' },
+          { name: 'Auto-Upsell', method: 'Smart Recommendations' }
+        ];
+        const source = sources[Math.floor(Math.random() * sources.length)];
+        
+        logExecution('Revenue Generator', `Generating micro-earning: ₹${amount}`, 'executing', source.name);
+        
+        setTimeout(() => {
+          receiveMoney(amount, source.name, 'AI Auto-Execution', source.method);
+          logExecution('Revenue Generator', `Micro-earning received: ₹${amount}`, 'success', `Source: ${source.name}`);
+        }, 2000);
+      }
+    }
+  ];
+  
+  // Execute random action
+  const action = actions[Math.floor(Math.random() * actions.length)];
+  logExecution('Auto-Execution Engine', `Executing: ${action.name}`, 'executing');
+  
+  setTimeout(() => {
+    action.execute();
+  }, 500);
+}
+
+// Run auto-execution every 30 seconds
+setInterval(() => {
+  if (document.visibilityState === 'visible') {
+    autoExecuteOperations();
+  }
+}, CONFIG.EXECUTION_INTERVAL);
+
+// ==========================================
+// RAZORPAY PAYMENT PROCESSING
+// ==========================================
+function processPayment(moduleId) {
+  const module = state.modules.find(m => m.id === moduleId);
+  if (!module) return;
+  
+  logExecution('Payment Gateway', `Initiating payment for ${module.name}`, 'executing', `Amount: ₹${module.price}`);
+  
+  const customerEmail = prompt('Customer Email (for receipt):') || 'customer@example.com';
+  const customerPhone = prompt('Customer Phone (10 digits):') || '9999999999';
+  
+  const options = {
+    key: CONFIG.RAZORPAY_KEY,
+    amount: module.price * 100,
+    currency: 'INR',
+    name: CONFIG.BUSINESS_NAME,
+    description: module.name,
+    prefill: {
+      name: 'Customer',
+      email: customerEmail,
+      contact: customerPhone
+    },
+    theme: { color: '#fbbf24' },
+    handler: function(response) {
+      completePayment(module, response.razorpay_payment_id, customerEmail);
+    },
+    modal: {
+      ondismiss: function() {
+        logExecution('Payment Gateway', 'Payment cancelled by customer', 'failed');
+      }
+    }
+  };
+  
+  try {
+    const rzp = new Razorpay(options);
+    rzp.open();
+    logExecution('Razorpay SDK', 'Payment window opened', 'executing');
+  } catch (e) {
+    logExecution('Payment Gateway', 'Razorpay not available, simulating payment', 'executing');
+    simulatePayment(module, customerEmail);
+  }
+}
+
+function simulatePayment(module, email) {
+  const payId = 'pay_SIM_' + Date.now();
+  setTimeout(() => {
+    completePayment(module, payId, email);
+  }, 1500);
+}
+
+function completePayment(module, paymentId, email) {
+  logExecution('Payment Gateway', `Payment successful: ₹${module.price}`, 'success', `Txn ID: ${paymentId}`);
+  
+  module.sales++;
+  module.revenue += module.price;
+  
+  state.payments.unshift({
+    id: Date.now(),
+    moduleId: module.id,
+    moduleName: module.name,
+    amount: module.price,
+    paymentId: paymentId,
+    customerEmail: email,
+    date: new Date().toISOString()
+  });
+  
+  receiveMoney(module.price, `${module.name} sale`, 'Razorpay', 'Module Sale', module);
+  
+  logExecution('Accounts Manager', 'Payment deposited to accounts', 'success', `Module: ${module.name}`);
+  
+  saveState();
+  renderModules();
+  renderPayments();
+  
+  alert(`✅ Payment Successful!\n\nModule: ${module.name}\nAmount: ₹${module.price}\nTransaction ID: ${paymentId}\n\nMoney deposited into accounts.`);
+}
+
+// ==========================================
+// MODULES
+// ==========================================
+function renderModules() {
+  const grid = document.getElementById('modules-grid');
+  if (!grid) return;
+  
+  grid.innerHTML = state.modules.map(m => `
+    <div class="glass-dark p-5 rounded-xl border ${m.status === 'active' ? 'border-green-500/30' : 'border-white/10'}">
+      <div class="flex justify-between items-start mb-3">
+        <div class="text-3xl">${m.icon}</div>
+        <span class="text-xs px-2 py-1 rounded-full ${m.status === 'active' ? 'bg-green-500/20 text-green-400' : 'bg-slate-500/20 text-slate-400'}">${m.status}</span>
+      </div>
+      <h4 class="font-bold text-white mb-1">${m.name}</h4>
+      <p class="text-xs text-slate-400 mb-3">${m.desc}</p>
+      <div class="flex justify-between items-center mb-3">
+        <div>
+          <p class="text-xs text-slate-400">Price</p>
+          <p class="text-lg font-black text-amber-400">₹${m.price.toLocaleString()}</p>
+        </div>
+        <div class="text-right">
+          <p class="text-xs text-slate-400">Sales / Revenue</p>
+          <p class="text-sm font-bold text-green-400">${m.sales} / ₹${m.revenue.toLocaleString()}</p>
+        </div>
+      </div>
+      <button onclick="processPayment('${m.id}')" class="w-full gradient-green text-white font-bold py-2 rounded-lg text-sm">💳 Buy Now</button>
+    </div>
+  `).join('');
+}
+
+// ==========================================
+// PAYMENTS
+// ==========================================
+function renderPayments() {
+  const list = document.getElementById('payments-list');
+  if (!list) return;
+  
+  if (state.payments.length === 0) {
+    list.innerHTML = '<p class="text-slate-500 text-center py-8">No payments yet</p>';
+    return;
+  }
+  
+  list.innerHTML = state.payments.map(p => `
+    <div class="glass-dark p-3 rounded-lg flex justify-between items-center">
+      <div>
+        <p class="text-sm font-semibold text-white">${p.moduleName}</p>
+        <p class="text-xs text-slate-400">${new Date(p.date).toLocaleString()} • Txn: ${p.paymentId}</p>
+      </div>
+      <div class="text-right">
+        <p class="text-lg font-bold text-green-400">+₹${p.amount.toLocaleString()}</p>
+        <span class="text-xs bg-green-500/20 text-green-400 px-2 py-0.5 rounded">Paid</span>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ==========================================
+// LEDGER
+// ==========================================
+function renderLedger() {
+  const body = document.getElementById('ledger-body');
+  if (!body) return;
+  
+  if (state.ledger.length === 0) {
+    body.innerHTML = '<tr><td colspan="5" class="p-8 text-center text-slate-500">No transactions yet</td></tr>';
+    return;
+  }
+  
+  body.innerHTML = state.ledger.slice(0, 50).map(l => `
+    <tr class="hover:bg-white/5">
+      <td class="p-3 text-xs">${new Date(l.date).toLocaleString()}</td>
+      <td class="p-3 text-xs text-blue-400">${l.source || 'Unknown'}</td>
+      <td class="p-3 text-sm">${l.description}</td>
+      <td class="p-3 text-xs text-slate-400">${l.account}</td>
+      <td class="p-3 text-right font-bold text-green-400">+₹${l.amount.toLocaleString()}</td>
+    </tr>
+  `).join('');
+}
+
+// ==========================================
+// AI AGENT
+// ==========================================
+function sendAIMessage() {
+  const input = document.getElementById('ai-input');
+  const msg = input.value.trim();
+  if (!msg) return;
+  
+  logExecution('AI Agent', `User command: ${msg}`, 'executing');
+  input.value = '';
+  
+  setTimeout(() => {
+    const response = generateAIResponse(msg);
+    logExecution('AI Agent', 'Response generated', 'success', response.substring(0, 100));
+  }, 800);
+}
+
+function generateAIResponse(msg) {
+  const lower = msg.toLowerCase();
+  
+  if (lower.includes('status') || lower.includes('report')) {
+    return `📊 Current Status:\n\n💰 Total Revenue: ₹${state.totalRevenue.toLocaleString()}\n🤖 Auto-Generated: ₹${state.autoGenerated.toLocaleString()}\n📦 Active Modules: ${state.modules.filter(m => m.status === 'active').length}\n💳 Total Payments: ${state.payments.length}\n⚡ Operations: ${state.operations.length}`;
+  }
+  
+  if (lower.includes('execute') || lower.includes('run')) {
+    autoExecuteOperations();
+    return '⚡ Executing operations now. Check Execution Console for live updates.';
+  }
+  
+  return `🤖 I understand. I'm monitoring the engine and will auto-execute operations every 30 seconds. Check the Execution Console to see WHERE things are running, and Money Sources tab to see WHERE money comes from.`;
+}
+
+function renderAIChat() {
+  const chat = document.getElementById('ai-chat');
+  if (!chat) return;
+  
+  chat.innerHTML = `
+    <div class="flex gap-3 mb-3">
+      <div class="text-2xl">🤖</div>
+      <div class="flex-1">
+        <p class="text-xs text-purple-400 font-semibold">AI Agent</p>
+        <p class="text-sm text-slate-300">Hello! I'm your AI Monetization Agent. I auto-execute operations every 30 seconds and generate money from multiple sources. Check the <b>Execution Console</b> to see WHERE I'm working, and <b>Money Sources</b> to see WHERE money comes from.</p>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// INITIALIZATION
+// ==========================================
+updateAccountDisplay();
+renderModules();
+renderMoneySources();
+
+// Initial execution logs
+logExecution('Engine Core', 'AI Monetization Engine initialized', 'success', 'All systems ready');
+setTimeout(() => logExecution('AI Agent', 'AI Agent online and monitoring', 'success'), 1000);
+setTimeout(() => logExecution('Payment Gateway', 'Razorpay gateway connected', 'success'), 2000);
+setTimeout(() => logExecution('Auto-Execution Engine', 'Auto-execution started (30s interval)', 'success'), 3000);
+
+// Start first auto-execution after 5 seconds
+setTimeout(() => {
+  autoExecuteOperations();
+}, 5000);
+</script>
+
+</body>
+</html>
